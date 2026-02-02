@@ -3,46 +3,59 @@ Ejercicio 9.3
 Write a program to perform a topological sort on a graph
 */
 
-void topoSort(Grafo& g)
+#include "../../TADs/Grafo.h"
+#include <queue>
+#include <stdexcept>
+
+struct CycleFoundException : public std::runtime_error
 {
-    queue<int> q;
-    int counter = 0;
-    
+    CycleFoundException() : std::runtime_error("Cycle found in graph") {}
+};
 
-    for (int &&v : g->V)
-    {
-        if(calculateIndegree(g, v) == 0) q->push(v);
-    }
-    
-
-    while(!q->isEmpty())
-    {
-        Vertice v = q->pop();
-        v.topNum = ++counter;
-
-        for (Arista &&i : g->getAdyacentes(v))
-        {
-            if(--i->indegree == 0) q->push(i);
-        }
-    }
-
-    if(counter != g->V)
-    {
-        throw CycleFoundException{};
-    }
-}
-
-int calculateIndegree(Grafo* g, int v)
+int calculateIndegree(Grafo& g, int v)
 {
     int indegree = 0;
 
-    for (int &&i : g->V)
+    for (int i = 0; i < g.getV(); i++)
     {
-        for (Arista &&j : g->getAdyacentes(i))
+        for (const auto& j : g.getAdyacentes(i))
         {
-            if(j->destino == v) indegree ++; 
+            if(j.destino == v) indegree++;
         }
     }
-    
+
     return indegree;
+}
+
+vector<int> topoSort(Grafo& g)
+{
+    queue<int> q;
+    int counter = 0;
+    vector<int> indegree(g.getV());
+    vector<int> topNum(g.getV());
+
+    for (int v = 0; v < g.getV(); v++)
+    {
+        indegree[v] = calculateIndegree(g, v);
+        if(indegree[v] == 0) q.push(v);
+    }
+
+    while(!q.empty())
+    {
+        int v = q.front();
+        q.pop();
+        topNum[v] = ++counter;
+
+        for (const auto& i : g.getAdyacentes(v))
+        {
+            if(--indegree[i.destino] == 0) q.push(i.destino);
+        }
+    }
+
+    if(counter != g.getV())
+    {
+        throw CycleFoundException{};
+    }
+
+    return topNum;
 }
